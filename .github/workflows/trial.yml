@@ -1,0 +1,30 @@
+name: Trial reel
+on:
+  workflow_dispatch:
+    inputs:
+      surah: {description: "Surah number", default: "55", required: true}
+      first: {description: "First ayah", default: "1", required: true}
+      last: {description: "Last ayah", default: "6", required: true}
+permissions:
+  contents: read
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libraqm0
+      - run: pip install -q -r requirements.txt
+      - run: python -m pytest -q tests
+      - run: python -m reels.make --surah "$SURAH" --first "$FIRST" --last "$LAST"
+        env:
+          SURAH: ${{ inputs.surah }}
+          FIRST: ${{ inputs.first }}
+          LAST: ${{ inputs.last }}
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with: {name: reel, path: out/, retention-days: 7}

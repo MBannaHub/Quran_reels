@@ -15,8 +15,8 @@ class TextNotVerified(RuntimeError):
 
 
 def canonical(text: str) -> str:
-    """Ignore only what never changes reading: line-stretching, mark storage order and spacing characters."""
-    return " ".join(unicodedata.normalize("NFC", text.replace(TATWEEL, "")).split())
+    """Ignore only what is not part of the reading: line-stretching, mark order, spacing and the quarter sign."""
+    return " ".join(unicodedata.normalize("NFC", text.replace(TATWEEL, "").replace("\u06de", " ")).split())
 
 
 @lru_cache

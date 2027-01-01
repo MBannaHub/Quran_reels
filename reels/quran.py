@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 
 from .compose import AyahClip
+from .verify import check
 
 AUDIO_HOST = "https://verses.quran.com/"  # base the official SDK uses for relative audio paths
 AUDIO_DOMAINS = ("quran.com", "quran.foundation", "quranicaudio.com")
@@ -90,5 +91,5 @@ def fetch_clips(client, surah: int, first: int, last: int, recitation_id: int, w
         if not any(host == d or host.endswith("." + d) for d in AUDIO_DOMAINS):
             raise MismatchError(f"Unexpected audio host for {key}: {host}")
         path = get(url, workdir / f"{surah:03}{n:03}.mp3")
-        clips.append(AyahClip(_without_marker(text, n), n, _duration(path), path))
+        clips.append(AyahClip(check(key, _without_marker(text, n)), n, _duration(path), path))
     return chapter["name_arabic"], clips

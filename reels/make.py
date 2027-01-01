@@ -29,7 +29,8 @@ def main():
         seconds = sum(c.duration for c in clips)
         background, credit = pick_background(os.environ["PEXELS_API_KEY"], set(), seconds, Path(t))
         render_reel(background, clips, surah, reciter, a.out / "reel.mp4")
-    caption = (f"سورة {surah} | الآيات {a.first}-{a.last}\nالقارئ: {reciter}\n\n"
+    verses = " ".join(c.text for c in clips)  # verified text only, never typed by hand
+    caption = (f"﴿{verses}﴾\nسورة {surah} | الآيات {a.first}-{a.last}\nالقارئ: {reciter}\n\n"
                f"Quran text and audio: Quran Foundation (Quran.com)\nVideo: {credit['by']} / Pexels\n{credit['url']}")
     (a.out / "caption.txt").write_text(caption, encoding="utf-8")
     (a.out / "meta.json").write_text(json.dumps({"surah": a.surah, "first": a.first, "last": a.last,

@@ -3,10 +3,11 @@ from pathlib import Path
 import pytest
 from reels import footage, quran
 from reels.quran import MismatchError, fetch_clips, find_reciter
+from reels.verify import TextNotVerified, reference
 
 class Fake:
     def __init__(s, text=None, audio=None):
-        s.text = text or {n: f"نص{n}\u00a0{'٠١٢٣٤٥٦٧٨٩'[n]}" for n in range(1, 4)}
+        s.text = text or {n: f"{reference()[f'55:{n}']}\u00a0{'٠١٢٣٤٥٦٧٨٩'[n]}" for n in range(1, 4)}
         s.audio = audio or {n: f"Minshawi/Murattal/mp3/055{n:03}.mp3" for n in range(1, 4)}
     def content_request(s, path, params=None): return {"chapter": {"verses_count": 3, "name_arabic": "الرحمن"}}
     def _page(s, key, items, p):  # one item per page, to exercise paging
@@ -30,14 +31,14 @@ tone.urls = []
 def test_text_and_audio_are_paired_by_verse(tmp_path):
     tone.urls.clear()
     name, clips = fetch_clips(Fake(), 55, 2, 3, 9, tmp_path, get=tone)
-    assert name == "الرحمن" and [(c.number, c.text) for c in clips] == [(2, "نص2"), (3, "نص3")]
+    assert name == "الرحمن" and [(c.number, c.text) for c in clips] == [(n, reference()[f"55:{n}"]) for n in (2, 3)]
     assert [u[-10:] for u in tone.urls] == ["055002.mp3", "055003.mp3"] and tone.urls[0].startswith("https://verses.quran.com/")
     assert all(1.4 < c.duration < 1.7 for c in clips)
 
 @pytest.mark.parametrize("fake", [
     Fake(audio={1: "x/055001.mp3", 2: "x/055003.mp3", 3: "x/055003.mp3"}),
     Fake(audio={1: "x/055001.mp3"}),
-    Fake(text={1: "نص\u00a0١", 2: "نص\u00a0٣", 3: "نص\u00a0٣"}),
+    Fake(text={1: reference()["55:1"] + "\u00a0١", 2: "نص\u00a0٣", 3: "نص\u00a0٣"}),
     Fake(audio={n: f"https://evil.example/055{n:03}.mp3" for n in range(1, 4)})])
 def test_any_mismatch_stops(tmp_path, fake):
     with pytest.raises(MismatchError): fetch_clips(fake, 55, 1, 3, 9, tmp_path, get=tone)

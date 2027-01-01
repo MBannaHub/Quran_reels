@@ -1,4 +1,4 @@
-"""Detect people in footage with YOLOX-s (Apache-2.0)."""
+"""Detect people, and vehicles or boats that carry them, with YOLOX-s (Apache-2.0)."""
 import hashlib
 from pathlib import Path
 
@@ -30,28 +30,44 @@ def _net():
 
 def person_score(image: np.ndarray) -> float:
     r = SIZE / max(image.shape[:2])
-    small = cv2.resize(image, None, fx=r, fy=r)
+    small = cv2.resize(image, None, fx=r, fy=r) if r != 1 else image
     canvas = np.full((SIZE, SIZE, 3), 114, np.float32)
     canvas[: small.shape[0], : small.shape[1]] = small[:SIZE, :SIZE]
     net = _net()
     out = net.run(None, {net.get_inputs()[0].name: canvas.transpose(2, 0, 1)[None]})[0][0]
-    return float((out[:, 4] * out[:, 5]).max())
+    # COCO classes 0-8: person, bicycle, car, motorcycle, airplane, bus, train, truck, boat
+    return float((out[:, 4] * out[:, 5:14].max(axis=1)).max())
 
 
-def has_person(video: Path, samples: int = 12) -> bool:
+def _views(frame: np.ndarray):
+    yield frame
+    f = frame if max(frame.shape[:2]) <= 1920 else cv2.resize(frame, None, fx=1920 / max(frame.shape[:2]), fy=1920 / max(frame.shape[:2]))
+    h, w = f.shape[:2]
+    for side in (SIZE, SIZE // 2):  # the smaller tile is enlarged twice
+        ys = np.linspace(0, max(h - side, 0), max(1, int(np.ceil(h / side * 1.15)))).astype(int)
+        xs = np.linspace(0, max(w - side, 0), max(1, int(np.ceil(w / side * 1.15)))).astype(int)
+        for y in ys:
+            for x in xs:
+                yield f[y:y + side, x:x + side]
+
+
+def worst_score(video: Path, samples: int = 8, stop_at: float = 1.0) -> float:
     cap = cv2.VideoCapture(str(video))
-    total, checked = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), 0
+    total, worst, checked = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), 0.0, 0
     for i in np.linspace(0, max(total - 2, 0), samples).astype(int):
         cap.set(cv2.CAP_PROP_POS_FRAMES, int(i))
         ok, frame = cap.read()
         if not ok:
             continue
         checked += 1
-        h = frame.shape[0]
-        # Halves as well as the full frame, so small distant people are easier to see.
-        for part in (frame, frame[: h * 6 // 10], frame[h * 4 // 10:]):
-            if person_score(part) >= THRESHOLD:
-                return True
+        for part in _views(frame):
+            worst = max(worst, person_score(part))
+            if worst >= stop_at:
+                return worst
     if not checked:
         raise RuntimeError("Could not read the footage")
-    return False
+    return worst
+
+
+def has_person(video: Path) -> bool:
+    return worst_score(video, stop_at=THRESHOLD) >= THRESHOLD

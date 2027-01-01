@@ -16,7 +16,7 @@ jobs:
       - run: pip install -q -r requirements.txt && mkdir -p out
       - run: |
           set -o pipefail
-          PYTHONPATH=. python trial/official.py 2>&1 | tee out/log.txt
+          PYTHONPATH=. python trial/fetch.py 2>&1 | tee out/log.txt
       - if: always()
         run: |
           tar cf r.tar out

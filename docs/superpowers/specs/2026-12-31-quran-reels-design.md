@@ -26,6 +26,7 @@ A daily short vertical video of Quran verses over beautiful nature footage, publ
 
 ## Constraints
 - Quran text is used exactly as the API returns it, never edited or generated.
+- Every verse must match the official King Fahd Complex text (kfgqpc_hafs_v30) mark by mark, or no video is made. Captions use the same verified text, never typed by hand.
 - Text uses the QPC Hafs encoding (`text_qpc_hafs`) with the KFGQPC Hafs font, unmodified. Other fonts draw its tanween marks wrongly.
 - Every caption credits Quran Foundation and the reciter.
 - Downloaded recitation files are not kept longer than one week and are not rehosted.
